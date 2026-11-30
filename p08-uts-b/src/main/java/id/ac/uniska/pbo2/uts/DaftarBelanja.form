@@ -127,8 +127,14 @@
         </Container>
         <Component class="javax.swing.JComboBox" name="ketegoriCombo">
           <Properties>
-            <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
-              <Connection code="  new javax.swing.DefaultComboBoxModel&lt;&gt;(KategoriBelanja.values())" type="code"/>
+            <Property name="model" type="javax.swing.ComboBoxModel" editor="org.netbeans.modules.form.editors2.ComboBoxModelEditor">
+              <StringArray count="5">
+                <StringItem index="0" value="PILIH KATEGORI"/>
+                <StringItem index="1" value="Alat Tulis"/>
+                <StringItem index="2" value="Makanan"/>
+                <StringItem index="3" value="Minuman"/>
+                <StringItem index="4" value="Lainnya"/>
+              </StringArray>
             </Property>
           </Properties>
           <AuxValues>

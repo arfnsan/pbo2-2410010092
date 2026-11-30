@@ -21,25 +21,32 @@ public class DaftarBelanja extends javax.swing.JFrame {
     
     private final BelanjaTableModel model = new BelanjaTableModel();
     private final TableRowSorter<BelanjaTableModel> sorter = new TableRowSorter<>(model);
+    private int barisDiedit = -1;
+    
     /**
      * Creates new form DaftarBelanja
      */
     public DaftarBelanja() {
         initComponents();
         
-        barangTable.setRowSorter(sorter); // klik judul kolom untuk mengurutkan
+        barangTable.setRowSorter(sorter);
         barangTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        barangTable.getColumnModel().getColumn(0).setPreferredWidth(80);   // Kode
-        barangTable.getColumnModel().getColumn(1).setPreferredWidth(240);  // Judul
-        barangTable.getColumnModel().getColumn(2).setPreferredWidth(180);  // Penulis
-        barangTable.getColumnModel().getColumn(3).setPreferredWidth(90);   // Tahun Terbit
-        barangTable.getColumnModel().getColumn(4).setPreferredWidth(90);   // Status
         
-        barangTable.getSelectionModel().addListSelectionListener(e -> perbaruiTombol());
+        // Atur lebar kolom tabel Daftar Belanja
+        barangTable.getColumnModel().getColumn(0).setPreferredWidth(180); // Nama Barang
+        barangTable.getColumnModel().getColumn(1).setPreferredWidth(120); // Kategori
+        barangTable.getColumnModel().getColumn(2).setPreferredWidth(100); // Harga
+        barangTable.getColumnModel().getColumn(3).setPreferredWidth(60);  // Jumlah
+        barangTable.getColumnModel().getColumn(4).setPreferredWidth(100); // Subtotal
         
         judulLabel.putClientProperty("FlatLaf.styleClass", "h2");
         keteranganLabel.putClientProperty("FlatLaf.style", "foreground: $Label.disabledForeground");
         hargaField.putClientProperty("JTextField.placeholderText", "Tanpa titik, contoh 15000");
+        errorLabel.setForeground(java.awt.Color.RED);
+        errorLabel.setText(" ");
+        
+        jumlahSpinner.setModel(new javax.swing.SpinnerNumberModel(1, 1, 99, 1));
+        
         getRootPane().setDefaultButton(tambahButton);
         
         isiContoh();
@@ -152,7 +159,7 @@ public class DaftarBelanja extends javax.swing.JFrame {
         gridBagConstraints.insets = new java.awt.Insets(8, 4, 0, 10);
         isianPanel.add(tombolPanel, gridBagConstraints);
 
-        ketegoriCombo.setModel(  new javax.swing.DefaultComboBoxModel<>(KategoriBelanja.values()));
+        ketegoriCombo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "PILIH KATEGORI", "Alat Tulis", "Makanan", "Minuman", "Lainnya" }));
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 1;
         gridBagConstraints.gridy = 5;
@@ -223,17 +230,35 @@ public class DaftarBelanja extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void tambahButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_tambahButtonActionPerformed
-        // TODO add your handling code here:
+        tambah();
     }//GEN-LAST:event_tambahButtonActionPerformed
 
     private void bersihButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_bersihButtonActionPerformed
-        // TODO add your handling code here:
+        namaField.setText("");
+        ketegoriCombo.setSelectedIndex(0);
+        hargaField.setText("");
+        jumlahSpinner.setValue(1);
+        errorLabel.setText(" ");
+        
+        barisDiedit = -1; // Reset status mode edit
+        tambahButton.setText("Tambah"); // Kembalikan teks tombol
+        barangTable.clearSelection();
+        
+        namaField.requestFocus();
     }//GEN-LAST:event_bersihButtonActionPerformed
 
     private void barangTableMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_barangTableMouseClicked
-        if (evt.getClickCount() == 2 && belanjaTable.getSelectedRow() >= 0) {
-            ubah();
-        } 
+        int baris = barisTerpilih();
+        if (baris >= 0) {
+            Belanja b = model.get(baris);
+            
+            namaField.setText(b.nama());
+            ketegoriCombo.setSelectedItem(b.kategori().toString());
+            hargaField.setText(String.valueOf(b.harga()));
+            jumlahSpinner.setValue(b.jumlah());
+            
+            errorLabel.setText(" ");
+        }
     }//GEN-LAST:event_barangTableMouseClicked
 
     /**
@@ -270,7 +295,6 @@ public class DaftarBelanja extends javax.swing.JFrame {
     // End of variables declaration//GEN-END:variables
     
     private void isiContoh() {
-        // Contoh data uji sesuai Section E lembar soal
         model.tambah(new Belanja("Pulpen", KategoriBelanja.ALATTULIS, 3500, 4));
         model.tambah(new Belanja("Buku Tulis", KategoriBelanja.ALATTULIS, 6000, 10));
         model.tambah(new Belanja("Tas Bekal", KategoriBelanja.LAINNYA, 26000, 1));
@@ -285,6 +309,72 @@ public class DaftarBelanja extends javax.swing.JFrame {
         }
         return barangTable.convertRowIndexToModel(barisTampilan);
     }
+    
+    private KategoriBelanja ambilKategoriTerpilih() {
+        String kat = ketegoriCombo.getSelectedItem().toString();
+        return switch (kat) {
+            case "Alat Tulis" -> KategoriBelanja.ALATTULIS;
+            case "Makanan" -> KategoriBelanja.MAKANAN;
+            case "Minuman" -> KategoriBelanja.MINUMAN;
+            default -> KategoriBelanja.LAINNYA;
+        };
+    }
+    
+    private void tambah() {
+        String nama = namaField.getText().trim();
+        String hargaStr = hargaField.getText().trim();
+
+        // 1. Validasi Nama
+        if (nama.isEmpty()) {
+            errorLabel.setText("Nama barang wajib diisi");
+            namaField.requestFocus();
+            return;
+        }
+
+        // 2. Validasi Duplikat (khusus saat mode tambah, atau jika ganti nama ke nama lain yang sudah ada)
+        boolean namaBerubah = barisDiedit < 0 || !model.get(barisDiedit).nama().equalsIgnoreCase(nama);
+        if (namaBerubah && model.isBarangExist(nama)) {
+            errorLabel.setText("Barang " + nama + " sudah ada di daftar");
+            namaField.requestFocus();
+            return;
+        }
+
+        // 3. Validasi Pilihan Kategori
+        if (ketegoriCombo.getSelectedIndex() == 0) {
+            errorLabel.setText("Silakan pilih kategori");
+            ketegoriCombo.requestFocus();
+            return;
+        }
+
+        // 4. Validasi Format Harga
+        int harga;
+        try {
+            harga = Integer.parseInt(hargaStr);
+            if (harga < 1 || harga > 10000000) {
+                errorLabel.setText("Harga harus angka 1 sampai 10000000");
+                hargaField.requestFocus();
+                return;
+            }
+        } catch (NumberFormatException e) {
+            errorLabel.setText("Harga harus angka 1 sampai 10000000");
+            hargaField.requestFocus();
+            return;
+        }
+
+        KategoriBelanja kategori = ambilKategoriTerpilih();
+        int jumlah = (Integer) jumlahSpinner.getValue();
+        Belanja belanjaBaru = new Belanja(nama, kategori, harga, jumlah);
+
+        // Percabangan: Mode Ubah atau Mode Tambah Baru
+        if (barisDiedit >= 0) {
+            model.ubah(barisDiedit, belanjaBaru);
+        } else {
+            model.tambah(belanjaBaru);
+        }
+
+        perbaruiStatus();
+        bersihButtonActionPerformed(null);
+    }
 
     private void ubah() {
         int baris = barisTerpilih();
@@ -298,6 +388,12 @@ public class DaftarBelanja extends javax.swing.JFrame {
         if (nama.isEmpty()) {
             errorLabel.setText("Nama barang wajib diisi");
             namaField.requestFocus();
+            return;
+        }
+
+        if (ketegoriCombo.getSelectedIndex() == 0) {
+            errorLabel.setText("Silakan pilih kategori");
+            ketegoriCombo.requestFocus();
             return;
         }
         
@@ -315,7 +411,7 @@ public class DaftarBelanja extends javax.swing.JFrame {
             return;
         }
 
-        KategoriBelanja kategori = (KategoriBelanja) ketegoriCombo.getSelectedItem();
+        KategoriBelanja kategori = ambilKategoriTerpilih();
         int jumlah = (Integer) jumlahSpinner.getValue();
 
         model.ubah(baris, new Belanja(nama, kategori, harga, jumlah));
@@ -338,11 +434,7 @@ public class DaftarBelanja extends javax.swing.JFrame {
     }
     
     private void perbaruiTombol() {
-        boolean adaPilihan = bukuTable.getSelectedRow() >= 0;
-        ubahButton.setEnabled(adaPilihan); 
-        hapusButton.setEnabled(adaPilihan); 
-        ubahItem.setEnabled(adaPilihan); 
-        hapusItem.setEnabled(adaPilihan);
+        
     }
 
     private void perbaruiStatus() {
