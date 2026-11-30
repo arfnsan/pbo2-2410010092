@@ -27,4 +27,5 @@ public enum KategoriBelanja {
     public String toString() {
         return label;
     }
+    
 }
