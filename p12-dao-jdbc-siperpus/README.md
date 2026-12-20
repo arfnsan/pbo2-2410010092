@@ -1,21 +1,20 @@
-# P10
+# P12
 
-### Jawaban Praktikum 6
-1. Di AplikasiBuku, ganti BukuDaoMemori.denganContoh() menjadi new BukuDaoMemori(). Apa yang tampil saat aplikasi dibuka, 
-dan kelas mana saja yang perlu diubah?
-2. Tambahkan buku berkode PBO-001. Perhatikan isi dialog yang muncul kembali setelah pesan kesalahan.
-3. Coba pindahkan pemanggilan dao.hapus ke dalam PanelBuku. Kelas apa yang sekarang harus diimpor oleh PanelBuku, 
-dan mengapa hal ini melanggar pola MVC?
-4. Tambahkan method List<Buku> stokHabis(); pada interface BukuDao. Kelas mana yang langsung gagal dikompilasi, dan mengapa?
-5. Di tab Design PanelBuku, tambahkan tombol Cetak ke tombolPanel tanpa membuat event. 
-Kelas mana yang perlu diubah agar tombol itu melakukan sesuatu, dan mengapa bukan PanelBuku?
+### Jawaban Eksperimen
+1. Tambahkan satu buku, tutup aplikasi, lalu jalankan lagi. Bandingkan dengan perilaku aplikasi Pertemuan 10
+2. Pilih buku PBO-001 lalu klik Hapus. Mengapa penghapusan ditolak, dan dari mana pesan tersebut berasal?
+3. Klik Stop di Laragon, lalu klik tombol Cari. Pesan apa yang muncul? Jalankan kembali MySQL setelahnya.
+4. Di HeidiSQL, jalankan UPDATE buku SET judul = 'Pro Git Edisi 2' WHERE kode = 'GIT-001',
+lalu klik Cari di aplikasi. Mengapa tabel langsung berubah?
+5. Ganti kembali new BukuDaoJdbc() menjadi BukuDaoMemori.denganContoh(). Apakah aplikasi masih
+berjalan saat MySQL mati?
 
 Jawaban :
-1. Isi data table menjadi kosong dan kelas yang perlu dirumah hanya satu baris di AplikasiBuku itu saja.
-2. Terdapat pesan dialog "Kode PBO-001 sudah dipakai buku lain". karena di table memang terdapat buku berkode itu. Lalu Ketika klik tombol oke, program akan mengulang menampilkan tampilan DaialogBuku agar user bisa memperbaikinya Kembali.
-3. PanelBuku harus mengimpor BukuDao. Ini melanggar MVC karena view jadi ikut mengurus penyimpanan data, padahal tugasnya hanya menampilkan. Kalau penyimpanan diganti, view nya harus ikut diubah.
-4. Terlihat di output, terdapat pesan error kalau kelas BukuDaoMemori gagal dikompilasi. Karena kelas yang implements interface itu wajib mengimplementasikan semua methodnya.
-5. Kelas yang perlu diubah adalah BukuController yang memasang listener dan menjalankan aksinya. PanelBuku hanya perlu getter untuk tombolnya. Karena logika aksi adalah tugas controller.
+1. Buku yang baru ditambah tetap ada karena tersimpan di MySQL. Kalau di P10 datanya cuma di memori, jadi hilang pas aplikasi ditutup.
+2. Ditolak karena masih dipakai di tabel peminjaman (foreign key). Pesannya dibungkus jadi DataAksesException di BukuDaoJdbc.hapus, lalu dimunculkan ke layar lewat BukuController.jalankan.
+3. Muncul pesan gagal baca data buku beserta detail koneksinya, tapi aplikasi tidak mati. Setelah itu nyalakan lagi MySQL.
+4. Tabel ikut berubah karena tombol Cari memanggil ulang data langsung dari MySQL, bukan dari simpanan lama di memori.
+5. Masih jalan, karena datanya ambil dari memori dan tidak membuka koneksi database.
 
 Deklarasi penggunaan AI :
-Saya menggunakan Claude AI untuk Guided Learning 
+Saya menggunakan Gemini AI untuk Guided Learning dan bertanya tentang peletakkan foldernya.
