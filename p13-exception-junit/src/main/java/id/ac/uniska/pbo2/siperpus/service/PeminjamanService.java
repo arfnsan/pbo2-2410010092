@@ -128,4 +128,5 @@ public class PeminjamanService {
         long hariTerlambat = ChronoUnit.DAYS.between(jatuhTempo, tanggalKembali);
         return Math.max(0, hariTerlambat) * DENDA_PER_HARI;
     }
+    
 }
