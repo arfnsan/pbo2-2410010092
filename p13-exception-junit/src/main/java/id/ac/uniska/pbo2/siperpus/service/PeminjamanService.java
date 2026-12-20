@@ -28,6 +28,7 @@ public class PeminjamanService {
     public static final int BATAS_PINJAM = 3;
     public static final int LAMA_PINJAM_HARI = 7;
     public static final long DENDA_PER_HARI = 1000;
+    public static final int LAMA_PERPANJANG_HARI = 7;
 
     private static final Logger LOG = Logger.getLogger(PeminjamanService.class.getName());
 
@@ -89,6 +90,37 @@ public class PeminjamanService {
         }
         LOG.info(() -> "Peminjaman " + peminjamanId + " selesai, denda " + denda);
         return denda;
+    }
+    
+        /** Memperpanjang jatuh tempo 7 hari, hanya satu kali dan hanya jika belum terlambat. */
+    public Peminjaman perpanjang(int peminjamanId, LocalDate tanggal)
+            throws AturanPeminjamanException {
+        Peminjaman peminjaman = peminjamanDao.cariId(peminjamanId);
+        if (peminjaman == null) {
+            throw new AturanPeminjamanException("Data peminjaman tidak ditemukan.");
+        }
+        if (peminjaman.sudahKembali()) {
+            throw new AturanPeminjamanException(
+                    "Buku pada peminjaman ini sudah dikembalikan, tidak dapat diperpanjang.");
+        }
+        if (tanggal.isAfter(peminjaman.jatuhTempo())) {
+            throw new AturanPeminjamanException(
+                    "Peminjaman sudah melewati jatuh tempo, tidak dapat diperpanjang.");
+        }
+        long lamaPinjam = ChronoUnit.DAYS.between(
+                peminjaman.tanggalPinjam(), peminjaman.jatuhTempo());
+        if (lamaPinjam > LAMA_PINJAM_HARI) {
+            throw new AturanPeminjamanException(
+                    "Peminjaman ini sudah pernah diperpanjang satu kali.");
+        }
+        Peminjaman diperpanjang = new Peminjaman(peminjaman.id(), peminjaman.anggotaId(),
+                peminjaman.bukuId(), peminjaman.tanggalPinjam(),
+                peminjaman.jatuhTempo().plusDays(LAMA_PERPANJANG_HARI),
+                peminjaman.tanggalKembali(), peminjaman.denda());
+        peminjamanDao.ubah(diperpanjang);
+        LOG.info(() -> "Peminjaman " + peminjamanId + " diperpanjang sampai "
+                + diperpanjang.jatuhTempo());
+        return diperpanjang;
     }
 
     /** Denda Rp1.000 untuk setiap hari keterlambatan setelah jatuh tempo. */
