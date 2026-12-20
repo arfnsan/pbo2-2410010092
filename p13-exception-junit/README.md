@@ -15,3 +15,9 @@ Jawaban :
    Pesan: Expected AturanPeminjamanException to be thrown, but nothing was thrown. Artinya buku bisa dikembalikan dua kali dan stok bertambah ganda.
 4. @BeforeEach dihapus: 8 test error, 4 test denda tetap lulus. Pesan: NullPointerException.
    Artinya data tidak disiapkan sehingga service bernilai null.
+
+### Test Results yang menunjukkan 33 test lulus.
+<img width="959" height="539" alt="Screenshot 2026-12-20 151255" src="https://github.com/user-attachments/assets/442cbe83-8408-47c0-8dc4-b368f150f289" />
+
+### Deklarasi AI
+Saya menggunakan Claude untuk membantu saya pada langkah Test Packages dan pembelajaran secara Guided Learning.
